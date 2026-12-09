@@ -90,21 +90,23 @@ input,select,textarea{color:var(--text)}
   margin-bottom:24px;
 }
 .welcome-logo{
-  width:84px;
-  height:84px;
+  width:96px;
+  height:96px;
   border-radius:24px;
-  background:linear-gradient(145deg,#30754d,#1b422b);
-  border:1.5px solid rgba(126,224,166,.45);
+  background:#ffffff;
+  border:2px solid rgba(126,224,166,.55);
   display:grid;
   place-items:center;
-  box-shadow:0 14px 32px rgba(24,78,46,.42),inset 0 1px 0 rgba(255,255,255,.15);
+  overflow:hidden;
+  padding:8px;
+  box-shadow:0 14px 32px rgba(24,78,46,.42);
   margin-bottom:18px;
 }
-.welcome-logo span{
-  font-size:42px;
-  font-weight:800;
-  letter-spacing:-1px;
-  color:#f2fff6;
+.welcome-logo img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  display:block;
 }
 .welcome-title{
   font-size:28px;
@@ -181,7 +183,6 @@ input,select,textarea{color:var(--text)}
   margin:0 auto;
   padding:calc(22px + env(safe-area-inset-top)) 20px calc(128px + env(safe-area-inset-bottom));
   transition:transform .24s var(--ease-out);
-  will-change:transform;
 }
 
 .header{
@@ -769,7 +770,7 @@ input,select,textarea{color:var(--text)}
 }
 .account-help{margin-top:16px;color:var(--muted);font-size:11px;line-height:1.6}
 
-/* Settings, Privacy Policy & Backup */
+/* Settings & Backup */
 .settings-card,.danger-card{
   background:var(--surface);
   border:1px solid var(--border);
@@ -782,17 +783,22 @@ input,select,textarea{color:var(--text)}
 .settings-version{font-size:11px!important;color:var(--muted)!important;margin-top:10px!important}
 .app-about-card{display:flex;align-items:center;gap:14px}
 .app-mark{
-  width:48px;
-  height:48px;
-  flex:0 0 48px;
+  width:52px;
+  height:52px;
+  flex:0 0 52px;
   border-radius:14px;
-  background:linear-gradient(145deg,#2e6e48,#1b422b);
-  border:1px solid rgba(126,224,166,.3);
+  background:#ffffff;
+  border:1.5px solid rgba(126,224,166,.45);
   display:grid;
   place-items:center;
-  font-size:24px;
-  font-weight:700;
-  color:#f2fff6;
+  overflow:hidden;
+  padding:4px;
+}
+.app-mark img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  display:block;
 }
 .backup-actions{
   display:flex;

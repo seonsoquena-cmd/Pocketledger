@@ -212,15 +212,19 @@ function updateWelcomePreview() {
 function enterApp() {
     const welcome = byId("welcome-screen");
     const shell = byId("app-shell");
+    const nav = byId("bottom-nav");
     if (welcome) welcome.hidden = true;
     if (shell) shell.hidden = false;
+    if (nav) nav.hidden = false;
     window.scrollTo({ top: 0, behavior: "instant" });
 }
 function returnToWelcome() {
     const welcome = byId("welcome-screen");
     const shell = byId("app-shell");
+    const nav = byId("bottom-nav");
     updateWelcomePreview();
     if (shell) shell.hidden = true;
+    if (nav) nav.hidden = true;
     if (welcome) welcome.hidden = false;
     window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -228,7 +232,6 @@ function returnToWelcome() {
 byId("enter-app-btn")?.addEventListener("click", enterApp);
 byId("lock-welcome-btn")?.addEventListener("click", returnToWelcome);
 byId("open-terms-btn")?.addEventListener("click", () => byId("terms-modal")?.classList.add("show"));
-byId("view-terms-from-settings")?.addEventListener("click", () => byId("terms-modal")?.classList.add("show"));
 byId("close-terms-modal")?.addEventListener("click", () => closeModal("terms-modal"));
 byId("accept-terms-btn")?.addEventListener("click", () => closeModal("terms-modal"));
 byId("terms-modal")?.addEventListener("click", e => { if (e.target === byId("terms-modal")) closeModal("terms-modal"); });

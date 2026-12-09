@@ -1,12 +1,11 @@
-const CACHE_NAME = "pocketledger-v12";
+const CACHE_NAME = "pocketledger-v14";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
   "./manifest.json",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icon-192.png"
 ];
 
 self.addEventListener("install", event => {

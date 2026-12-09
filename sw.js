@@ -1,4 +1,4 @@
-const CACHE_NAME = "pocketledger-v10";
+const CACHE_NAME = "pocketledger-v12";
 const APP_SHELL = [
   "./",
   "./index.html",

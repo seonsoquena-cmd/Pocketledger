@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self';">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0d130f">
+<meta name="description" content="PocketLedger — an offline-first personal finance tracker.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>PocketLedger — Personal Finance</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<!-- BRANDING / WELCOME ENTRY SCREEN (NO LOGIN REQUIRED) -->
+<section id="welcome-screen" class="welcome-screen" aria-label="Welcome to PocketLedger">
+  <div class="welcome-card">
+    <div class="welcome-badge">100% OFFLINE · NO SIGN-IN REQUIRED</div>
+    <div class="welcome-logo" aria-hidden="true">
+      <span>P</span>
+    </div>
+    <h1 class="welcome-title">PocketLedger</h1>
+    <p class="welcome-subtitle">A calm, private personal finance tracker built for your everyday cash, wallets, and bank balances—stored strictly on this device.</p>
+
+    <div id="welcome-reminder-pill" class="welcome-reminder-pill" hidden></div>
+
+    <button type="button" id="enter-app-btn" class="expense-button welcome-cta">
+      <span>Open My Ledger</span>
+      <svg class="ui-icon btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+    </button>
+
+    <p class="welcome-legal">
+      Free &amp; local-first. By continuing, you acknowledge our
+      <button type="button" id="open-terms-btn" class="underlined-link">Terms, Privacy &amp; No-Bank-Link Policy</button>.
+    </p>
+  </div>
+</section>
+
+<div id="pull-indicator" class="pull-indicator" aria-hidden="true"><span></span><em id="pull-label">Pull to refresh</em></div>
+
+<div class="app-container" id="app-shell" hidden>
+<header class="header">
+  <div>
+    <p class="eyebrow">POCKETLEDGER</p>
+    <h1>Your money, in view.</h1>
+  </div>
+  <div class="header-actions">
+    <button class="header-icon" id="lock-welcome-btn" aria-label="Back to welcome screen" title="Welcome screen">
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+    </button>
+    <button class="header-icon settings-trigger" id="open-settings" aria-label="Open settings" title="Settings">
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main-content">
+<!-- HOME PAGE -->
+<section id="home-page" class="page active">
+  <div class="balance-card" id="balance-card">
+    <div class="balance-card-top">
+      <p class="card-label">TOTAL BALANCE</p>
+      <span class="live-indicator">LOCAL DEVICE</span>
+    </div>
+    <div class="balance-amount-wrap">
+      <h2 id="total-balance" class="rolling-number">₱0.00</h2>
+      <div id="balance-delta-host" class="balance-delta-host" aria-hidden="true"></div>
+    </div>
+    <p class="card-subtitle">Across all active accounts</p>
+  </div>
+
+  <div class="quick-actions">
+    <button class="quick-action" id="quick-income">
+      <span class="quick-icon income-icon">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="m18 13-6 6-6-6"/></svg>
+      </span>
+      <span>Income</span>
+    </button>
+    <button class="quick-action" id="add-expense-button">
+      <span class="quick-icon expense-icon">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>
+      </span>
+      <span>Expense</span>
+    </button>
+    <button class="quick-action" id="quick-transfer">
+      <span class="quick-icon transfer-icon">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10h14l-4-4"/><path d="M17 14H3l4 4"/></svg>
+      </span>
+      <span>Transfer</span>
+    </button>
+    <button class="quick-action" id="quick-debt">
+      <span class="quick-icon debt-icon">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
+      </span>
+      <span>Debts</span>
+    </button>
+  </div>
+
+  <!-- DASHBOARD INSIGHT SPOTLIGHT -->
+  <div class="spotlight-card" id="dashboard-insight-spotlight">
+    <div class="spotlight-head">
+      <span class="spotlight-tag">MONEY PULSE</span>
+      <button type="button" class="text-button" data-page="reports">Full Report</button>
+    </div>
+    <h3 id="spotlight-title">Loading your money pulse...</h3>
+    <p id="spotlight-body">Checking your local ledger trends.</p>
+  </div>
+
+  <div class="section-header">
+    <h2>My accounts</h2>
+    <button class="text-button" data-page="accounts">Manage</button>
+  </div>
+  <div class="accounts-grid" id="home-accounts"></div>
+
+  <div class="stats-grid">
+    <div class="account-card spending monthly-card" id="spending-card">
+      <div class="account-top">MONTHLY SPENDING</div>
+      <h3 id="monthly-spending" class="rolling-number">₱0.00</h3>
+    </div>
+    <div class="account-card monthly-card" id="income-card">
+      <div class="account-top">MONTHLY INCOME</div>
+      <h3 id="monthly-income" class="rolling-number">₱0.00</h3>
+    </div>
+  </div>
+
+  <!-- PINNED NOTES & CHECKLIST REMINDERS -->
+  <div class="section-header recent-header">
+    <h2>Pinned notes &amp; tasks</h2>
+    <button class="text-button" data-page="notes">Open notes</button>
+  </div>
+  <div id="dashboard-pinned-notes" class="reminders-container"></div>
+
+  <div class="section-header recent-header">
+    <h2>Debt reminders</h2>
+    <button class="text-button" data-page="debts">View all</button>
+  </div>
+  <div id="dashboard-reminders" class="reminders-container"></div>
+
+  <div class="section-header recent-header">
+    <h2>Recent activity</h2>
+    <button class="text-button" data-page="history">See all</button>
+  </div>
+  <div id="recent-transactions" class="transactions-container"></div>
+</section>
+
+<!-- ACCOUNTS PAGE -->
+<section id="accounts-page" class="page">
+  <div class="page-heading">
+    <p class="eyebrow">YOUR MONEY</p>
+    <h1>Accounts</h1>
+    <p>Manage balances, reorder cards, and move money between accounts.</p>
+  </div>
+  <button class="expense-button compact-button" id="add-account-button">
+    <svg class="ui-icon btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    <span>Add account</span>
+  </button>
+  <div id="accounts-list" class="accounts-list"></div>
+  <p class="account-help">Hold and drag the ⋮⋮ handle to reorder accounts. Deleting an account removes its balance from this list while keeping past activity records.</p>
+</section>
+
+<!-- REPORTS & ANALYTICS PAGE -->
+<section id="reports-page" class="page">
+  <div class="page-heading">
+    <p class="eyebrow">ANALYTICS &amp; INSIGHTS</p>
+    <h1>Reports</h1>
+    <p>Visual breakdown of cash flow, spending categories, monthly budget target, and practical tips.</p>
+  </div>
+
+  <div class="report-period-bar" role="group" aria-label="Report period">
+    <button type="button" class="period-chip active" data-report-period="month">This Month</button>
+    <button type="button" class="period-chip" data-report-period="week">This Week</button>
+    <button type="button" class="period-chip" data-report-period="30d">Last 30d</button>
+    <button type="button" class="period-chip" data-report-period="all">All Time</button>
+  </div>
+
+  <!-- MONTHLY BUDGET CAP WIDGET -->
+  <div class="report-card">
+    <div class="report-card-head">
+      <div>
+        <span class="eyebrow">SPENDING GUARDRAIL</span>
+        <h3>Monthly Budget Target</h3>
+      </div>
+      <button type="button" class="text-button" id="set-budget-btn">Set Target</button>
+    </div>
+    <div class="budget-numbers">
+      <strong id="budget-spent-label">₱0.00 spent</strong>
+      <span id="budget-limit-label">No target set</span>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="budget-progress-fill" style="width:0%"></div>
+    </div>
+    <p class="report-subtext" id="budget-status-text">Set a monthly cap to get visual warnings before you overspend.</p>
+  </div>
+
+  <!-- INCOME VS EXPENSE COMPARISON CHART -->
+  <div class="report-card">
+    <div class="report-card-head">
+      <div>
+        <span class="eyebrow">CASH FLOW</span>
+        <h3>Income vs. Expenses</h3>
+      </div>
+      <span id="report-savings-badge" class="status-pill paid">0% saved</span>
+    </div>
+    <div class="cashflow-bars">
+      <div class="cf-row">
+        <div class="cf-meta"><span>Income</span><strong id="report-income-val" class="amount-positive">₱0.00</strong></div>
+        <div class="cf-track"><div class="cf-fill income" id="report-income-bar" style="width:0%"></div></div>
+      </div>
+      <div class="cf-row">
+        <div class="cf-meta"><span>Expenses</span><strong id="report-expense-val" class="amount-negative">₱0.00</strong></div>
+        <div class="cf-track"><div class="cf-fill expense" id="report-expense-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="report-net-row">
+      <span>Net Cash Flow</span>
+      <strong id="report-net-val">₱0.00</strong>
+    </div>
+  </div>
+
+  <!-- CATEGORY BREAKDOWN BAR CHART -->
+  <div class="report-card">
+    <div class="report-card-head">
+      <div>
+        <span class="eyebrow">WHERE IT GOES</span>
+        <h3>Spending by Category</h3>
+      </div>
+      <button type="button" class="text-button" id="export-csv-btn">Export CSV</button>
+    </div>
+    <div id="category-chart-list" class="category-chart-list"></div>
+  </div>
+
+  <!-- SMART TIPS & ADVISER ANALYSIS -->
+  <div class="section-header settings-section-heading">
+    <h2>Tips &amp; Money Analysis</h2>
+    <button class="text-button" id="refresh-insights">Refresh</button>
+  </div>
+  <p class="insights-intro">Generated strictly on your device from your local ledger. <strong>Disclaimer:</strong> Informational budgeting guidance only—not licensed financial, tax, or legal advice.</p>
+  <div id="insights-list" class="insights-list"></div>
+  <p id="insights-updated" class="insights-updated"></p>
+</section>
+
+<!-- ACTIVITY / HISTORY PAGE -->
+<section id="history-page" class="page">
+  <div class="page-heading">
+    <p class="eyebrow">YOUR RECORDS</p>
+    <h1>Activity</h1>
+    <p>Review income, expenses, transfers, and balance adjustments.</p>
+  </div>
+  <div class="filters-card">
+    <div class="field-group">
+      <label for="history-period">Date range</label>
+      <select id="history-period">
+        <option value="all">All time</option>
+        <option value="day">Today</option>
+        <option value="week">This week</option>
+        <option value="month" selected>This month</option>
+        <option value="custom">Custom range</option>
+      </select>
+    </div>
+    <div class="custom-dates" id="custom-dates">
+      <div class="field-group">
+        <label for="history-from">From</label>
+        <input type="date" id="history-from">
+      </div>
+      <div class="field-group">
+        <label for="history-to">To</label>
+        <input type="date" id="history-to">
+      </div>
+    </div>
+    <div class="field-group">
+      <label for="history-account">Account</label>
+      <select id="history-account"><option value="all">All accounts</option></select>
+    </div>
+    <div class="field-group">
+      <label for="history-category">Expense category</label>
+      <select id="history-category">
+        <option value="all">All categories</option>
+        <option>Foods &amp; Drinks</option>
+        <option>Transportation</option>
+        <option>Bills &amp; Utilities</option>
+        <option>Shopping</option>
+        <option>Grocery</option>
+        <option>Entertainment</option>
+        <option>Others</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <label for="history-search">Search records</label>
+      <div class="input-shell">
+        <input type="search" id="history-search" placeholder="Search by title, note, or account...">
+        <span class="input-focus-bar" aria-hidden="true"></span>
+      </div>
+    </div>
+    <div class="history-summary">
+      <span>Expenses in selected period</span>
+      <strong id="filtered-expense-total">₱0.00</strong>
+    </div>
+  </div>
+  <div id="history-list" class="transactions-container"></div>
+</section>
+
+<!-- DEBTS PAGE -->
+<section id="debts-page" class="page">
+  <div class="page-heading">
+    <p class="eyebrow">MONEY TO TRACK</p>
+    <h1>Debts &amp; loans</h1>
+    <p>Keep track of money you owe and money owed to you.</p>
+  </div>
+  <button class="expense-button compact-button" id="add-debt-button">
+    <svg class="ui-icon btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    <span>Add debt record</span>
+  </button>
+  <div id="debts-list" class="debt-list"></div>
+</section>
+
+<!-- NOTES & CHECKLIST PAGE -->
+<section id="notes-page" class="page">
+  <div class="page-heading">
+    <p class="eyebrow">PERSONAL SPACE</p>
+    <h1>Notes &amp; checklists</h1>
+    <p>Create interactive checklists with cross-out items or pin notes to remind you on your Home dashboard.</p>
+  </div>
+  <button class="expense-button compact-button" id="add-note-button">
+    <svg class="ui-icon btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    <span>New note or checklist</span>
+  </button>
+  <div id="notes-list" class="notes-list"></div>
+</section>
+
+<!-- SETTINGS PAGE -->
+<section id="settings-page" class="page">
+  <div class="page-heading">
+    <p class="eyebrow">PREFERENCES</p>
+    <h1>Settings</h1>
+    <p>Your app, your records, your pace.</p>
+  </div>
+  <div class="settings-card app-about-card">
+    <div class="app-mark">P</div>
+    <div>
+      <h3>PocketLedger</h3>
+      <p>Personal finance tracking that works offline on this device.</p>
+      <p class="settings-version">Version 4.5 · Local-first &amp; hardened</p>
+    </div>
+  </div>
+
+  <div class="settings-card">
+    <h3>Terms, Privacy &amp; No-Bank-Link Policy</h3>
+    <p><strong>1. Free &amp; Zero Login:</strong> No Google account, email sign-up, or password is required. Open the app and start tracking immediately.</p>
+    <p><strong>2. 100% On-Device Storage:</strong> All accounts, notes, debts, and transactions remain inside your device browser's IndexedDB. Nobody—not even the developer—can view or access your data.</p>
+    <p><strong>3. No Bank or E-Wallet Partnerships:</strong> PocketLedger is not affiliated with or connected to GCash, Maya, Metrobank, BPI, or any financial institution. You never enter bank credentials here; you manually log and update balances for your own awareness.</p>
+    <div class="backup-actions">
+      <button type="button" class="update-button" id="view-terms-from-settings">Read Full Policy</button>
+      <button type="button" class="update-button" id="export-backup">Export JSON Backup</button>
+      <button type="button" class="update-button" id="import-backup-trigger">Restore Backup</button>
+      <input type="file" id="import-backup-file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+
+  <div class="settings-card">
+    <h3>About this app</h3>
+    <p>Offline-first personal finance tracker with zero third-party tracking scripts or external servers.</p>
+    <div class="developer-info">
+      <p class="eyebrow">DEVELOPED BY</p>
+      <h3>Seon Juval G. Soquena</h3>
+      <p>Developer</p>
+    </div>
+  </div>
+
+  <div class="danger-card">
+    <h3>Data management</h3>
+    <p>Clear all accounts, transaction history, debts, and notes. Default GCash, Metrobank, and Cash accounts will be recreated with zero balances. This action cannot be undone.</p>
+    <button id="clear-all-data" class="danger-button">Clear All Data</button>
+  </div>
+</section>
+</main>
+
+<!-- FLOATING BOTTOM NAVIGATION -->
+<nav class="bottom-nav" aria-label="Main navigation">
+  <button class="nav-item active" data-page="home">
+    <span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg></span>
+    <span>Home</span>
+  </button>
+  <button class="nav-item" data-page="accounts">
+    <span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18"/></svg></span>
+    <span>Accounts</span>
+  </button>
+  <button class="nav-item expense-nav" id="nav-expense" aria-label="Record expense">
+    <span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+  </button>
+  <button class="nav-item" data-page="reports">
+    <span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+    <span>Reports</span>
+  </button>
+  <button class="nav-item" data-page="notes">
+    <span class="nav-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span>
+    <span>Notes</span>
+  </button>
+</nav>
+</div>
+
+<!-- TERMS & PRIVACY MODAL -->
+<div class="modal-overlay" id="terms-modal" role="dialog" aria-modal="true" aria-labelledby="terms-modal-heading">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">TRANSPARENCY &amp; PRIVACY</p>
+        <h2 id="terms-modal-heading">Terms &amp; Data Privacy</h2>
+      </div>
+      <button class="close-button" id="close-terms-modal" type="button" aria-label="Close modal">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="terms-body">
+      <div class="terms-block">
+        <h4>1. Free App — No Login or Account Required</h4>
+        <p>PocketLedger is completely free to use. We do not ask for Google sign-in, email registration, phone numbers, or passwords. You never create an online profile.</p>
+      </div>
+      <div class="terms-block">
+        <h4>2. 100% Local Device Storage</h4>
+        <p>Every balance, transaction, debt, and note you enter is stored strictly inside your device's local browser storage (IndexedDB). We do not operate external servers, we do not gather analytics, and nobody outside your device can access your records.</p>
+      </div>
+      <div class="terms-block">
+        <h4>3. No Bank or Digital Wallet Connection</h4>
+        <p>PocketLedger is an independent manual ledger—not partnered with or linked to any bank or e-wallet (such as GCash, Maya, Metrobank, or BPI). Never enter bank passwords or PINs. You manually input and update amounts to track your own cash flow offline.</p>
+      </div>
+      <div class="terms-block">
+        <h4>4. Device Responsibility &amp; Informational Tips</h4>
+        <p>Because your data never leaves your phone or computer, clearing browser site data will erase local records unless you export a JSON backup in Settings. Automated tips and reports are for personal budgeting awareness only and are not licensed financial advice.</p>
+      </div>
+      <button type="button" id="accept-terms-btn" class="expense-button save-button">Got it, continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- MANAGE BALANCE MODAL -->
+<div class="modal-overlay" id="balance-modal" role="dialog" aria-modal="true" aria-labelledby="modal-account-name">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="heading-with-edit">
+        <div>
+          <p class="eyebrow">ACCOUNT MANAGEMENT</p>
+          <h2 id="modal-account-name">Manage Account</h2>
+        </div>
+        <button id="rename-account" class="icon-button" type="button" title="Rename account" aria-label="Rename account">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+      </div>
+      <button class="close-button" id="close-modal" type="button" aria-label="Close modal">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="balance-form">
+      <input type="hidden" id="selected-account-id">
+      <div class="modal-stat-box">
+        <span class="stat-box-label">CURRENT RECORDED BALANCE</span>
+        <div class="current-balance" id="current-balance">₱0.00</div>
+      </div>
+      <div class="field-group">
+        <label for="new-balance">New actual balance</label>
+        <div class="input-shell">
+          <input type="number" id="new-balance" min="0" max="999999999.99" step="0.01" required>
+          <span class="input-focus-bar" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label for="adjustment-note">Reason or description</label>
+        <div class="input-shell">
+          <input type="text" id="adjustment-note" maxlength="100" placeholder="e.g. Cash count correction">
+          <span class="input-focus-bar" aria-hidden="true"></span>
+        </div>
+      </div>
+      <p class="modal-help">Enter the actual balance you currently hold. Any difference is logged cleanly as a balance adjustment.</p>
+      <button type="submit" class="expense-button save-button">Save balance</button>
+    </form>
+  </div>
+</div>
+
+<!-- ADD ACCOUNT MODAL -->
+<div class="modal-overlay" id="add-account-modal" role="dialog" aria-modal="true" aria-labelledby="add-account-heading">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">NEW ACCOUNT</p>
+        <h2 id="add-account-heading">Add account</h2>
+      </div>
+      <button class="close-button" id="close-add-account" type="button" aria-label="Close modal">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="add-account-form">
+      <div class="field-group">
+        <label for="new-account-name">Account name</label>
+        <div class="input-shell">
+          <input id="new-account-name" maxlength="50" placeholder="e.g. Maya, GoTyme, BPI" required>
+          <span class="input-focus-bar" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label for="new-account-type">Account type</label>
+        <select id="new-account-type">
+          <option>Digital Wallet</option>
+          <option>Bank Account</option>
+          <option>Physical Money</option>
+          <option>Savings</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="new-account-balance">Starting balance</label>
+        <div class="input-shell">
+          <input type="number" id="new-account-balance" min="0" max="999999999.99" step="0.01" value="0" required>
+          <span class="input-focus-bar" aria-hidden="true"></span>
+        </div>
+      </div>
+      <button type="submit" class="expense-button save-button">Add account</button>
+    </form>
+  </div>
+</div>
+
+<!-- TRANSACTION MODAL -->
+<div class="modal-overlay" id="transaction-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-modal-title">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">MONEY MOVEMENT</p>
+        <h2 id="transaction-modal-title">Record Expense</h2>
+      </div>
+      <button class="close-button" id="close-transaction-modal" type="button" aria-label="Close modal">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="transaction-form">
+      <input type="hidden" id="transaction-type" value="expense">
+      <div class="field-group">
+        <label for="transaction-amount">Amount (PHP)</label>
+        <div class="input-shell">
+          <input type="number" id="transaction-amount" min="0.01" max="999999999.99" step="0.01" placeholder="0.00" required>
+          <span class="input-focus-bar" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label for="transaction-description">Description</label>
+        <div class="input-shell">
+          <input type="text" id="transaction-description" maxlength="100" placeholder="What is this transaction for?" required>
+          <span class="input-focus-bar" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="field-group" id="transaction-account-wrap">
+        <label for="transaction-account">Account</label>
+        <select id="transaction-account" required><option value="">Select account</option></select>
+      </div>
+      <div class="field-group" id="transaction-category-wrap">
+        <label for="transaction-category">Expense category</label>
+        <select id="transaction-category">
+          <option value="">Select category</option>
+          <option>Foods &amp; Drinks</option>
+          <option>Transportation</option>
+          <option>Bills &amp; Utilities</option>
+          <option>Shopping</option>
+          <option>Grocery</option>
+          <option>Entertainment</option>
+          <option>Others</option>
+        </select>
+      </div>
+      <div id="transfer-fields" class="transfer-stack" hidden>
+        <div class="field-group">
+          <label for="transfer-from">From account</label>
+          <select id="transfer-from"><option value="">Transfer from</option></select>
+        </div>
+        <div class="field-group">
+          <label for="transfer-to">To account</label>
+          <select id="transfer-to"><option value="">Transfer to</option></select>
+        </div>
+        <div class="field-group">
+          <label for="transfer-fee">Transfer fee (optional)</label>
+          <div class="input-shell">
+            <input type="number" id="transfer-fee" min="0" max="999999.99" step="0.01" value="0">
+            <span class="input-focus-bar" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+      <div class="field-group">
+        <label for="transaction-date">Date and time</label>
+        <input type="datetime-local" id="transaction-date" required>
+      </div>
+      <div class="expense-account-info" id="transaction-account-info">Select an account to see its available balance.</div>
+      <button type="submit" class="expense-button save-button" id="transaction-submit">Save Expense</button>
+    </form>
+  </div>
+</div>
+
+<!-- DEBT MODAL -->
+<div class="modal-overlay" id="debt-modal" role="dialog" aria-modal="true" aria-labelledby="debt-modal-heading">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">NEW RECORD</p>
+        <h2 id="debt-modal-heading">Add debt or loan</h2>
+      </div>
+      <button class="close-button" id="close-debt-modal" type="button" aria-label="Close modal">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="debt-form">
+      <div class="field-group">
+        <label for="debt-direction">Record type</label>
+        <select id="debt-direction">
+          <option value="owe">I borrowed / I owe</option>
+          <option value="owed">I lent / owed to me</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="debt-person">Person or institution</label>
+        <div class="input-shell">
+          <input id="debt-person" maxlength="80" placeholder="Who is involved?" required>
+          <span class="input-focus-bar" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label for="debt-amount">Amount (PHP)</label>
+        <div class="input-shell">
+          <input type="number" id="debt-amount" min="0.01" max="999999999.99" step="0.01" placeholder="0.00" required>
+          <span class="input-focus-bar" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label for="debt-description">Description</label>
+        <div class="input-shell">
+          <input id="debt-description" maxlength="100" placeholder="Optional details">
+          <span class="input-focus-bar" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label for="debt-due-date">Due date / reminder</label>
+        <input type="date" id="debt-due-date">
+      </div>
+      <button type="submit" class="expense-button save-button">Save debt record</button>
+    </form>
+  </div>
+</div>
+
+<!-- REPAYMENT MODAL -->
+<div class="modal-overlay" id="repayment-modal" role="dialog" aria-modal="true" aria-labelledby="repayment-heading">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">UPDATE DEBT</p>
+        <h2 id="repayment-heading">Record payment</h2>
+      </div>
+      <button class="close-button" id="close-repayment-modal" type="button" aria-label="Close modal">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="repayment-form">
+      <input type="hidden" id="repayment-debt-id">
+      <div class="modal-stat-box">
+        <span class="stat-box-label">REMAINING BALANCE</span>
+        <div class="current-balance" id="repayment-remaining">₱0.00</div>
+      </div>
+      <div class="field-group">
+        <label for="repayment-amount">Payment amount (PHP)</label>
+        <div class="input-shell">
+          <input type="number" id="repayment-amount" min="0.01" max="999999999.99" step="0.01" required>
+          <span class="input-focus-bar" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label for="repayment-account">Account</label>
+        <select id="repayment-account" required></select>
+      </div>
+      <button type="submit" class="expense-button save-button">Save payment</button>
+    </form>
+  </div>
+</div>
+
+<!-- NOTE / INTERACTIVE CHECKLIST MODAL -->
+<div class="modal-overlay" id="note-modal" role="dialog" aria-modal="true" aria-labelledby="note-modal-heading">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">PERSONAL SPACE</p>
+        <h2 id="note-modal-heading">New note or checklist</h2>
+      </div>
+      <button class="close-button" id="close-note-modal" type="button" aria-label="Close modal">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="note-form">
+      <div class="field-group">
+        <label for="note-kind">Entry type</label>
+        <select id="note-kind">
+          <option value="checklist">Interactive Checklist (radio / cross-out items)</option>
+          <option value="note">Reminder Note</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="note-title">Title</label>
+        <div class="input-shell">
+          <input id="note-title" maxlength="80" placeholder="e.g. Payday Checklist or Bills to Pay" required>
+          <span class="input-focus-bar" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="field-group" id="note-body-wrap" hidden>
+        <label for="note-body">Note details</label>
+        <div class="input-shell">
+          <textarea id="note-body" rows="4" maxlength="1000" placeholder="Write your reminder note..."></textarea>
+          <span class="input-focus-bar" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="field-group" id="checklist-builder-wrap">
+        <label>Checklist items</label>
+        <div id="checklist-draft-items" class="checklist-draft-items"></div>
+        <div class="checklist-add-row">
+          <input type="text" id="checklist-new-item-input" maxlength="120" placeholder="Add task item (e.g. Pay internet bill)">
+          <button type="button" id="checklist-add-item-btn" class="update-button">+ Add</button>
+        </div>
+      </div>
+      <label class="pin-toggle-row">
+        <input type="checkbox" id="note-pinned" checked>
+        <span>Pin as reminder on Home Dashboard &amp; Welcome screen</span>
+      </label>
+      <button type="submit" class="expense-button save-button">Save</button>
+    </form>
+  </div>
+</div>
+
+<script src="./app.js"></script>
+</body>
+</html>

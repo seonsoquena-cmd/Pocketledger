@@ -43,8 +43,8 @@ button{
 input,select,textarea{color:var(--text)}
 
 .ui-icon{
-  width:20px;
-  height:20px;
+  width:19px;
+  height:19px;
   stroke:currentColor;
   fill:none;
   stroke-width:1.85;
@@ -831,19 +831,20 @@ input,select,textarea{color:var(--text)}
 .insight-card p{font-size:12px;line-height:1.6;color:var(--text-secondary)}
 .insights-updated{font-size:10px;color:var(--muted);margin:10px 2px 20px}
 
-/* FLOATING PILL BOTTOM NAVIGATION */
+/* FLOATING PILL BOTTOM NAVIGATION (7 ITEMS: Home, Accounts, Debts, (+), History, Notes, Reports) */
 .bottom-nav{
   position:fixed;
-  bottom:calc(14px + env(safe-area-inset-bottom));
+  bottom:calc(12px + env(safe-area-inset-bottom));
   left:50%;
   transform:translateX(-50%);
-  width:calc(100% - 28px);
-  max-width:480px;
-  display:flex;
-  justify-content:space-around;
+  width:calc(100% - 16px);
+  max-width:520px;
+  display:grid;
+  grid-template-columns:repeat(3,1fr) auto repeat(3,1fr);
   align-items:center;
-  padding:8px 10px;
-  background:rgba(20,30,24,.92);
+  gap:2px;
+  padding:7px 8px;
+  background:rgba(20,30,24,.94);
   border:1px solid var(--border-strong);
   border-radius:999px;
   box-shadow:0 16px 38px rgba(0,0,0,.55),0 0 0 1px rgba(126,224,166,.08);
@@ -856,33 +857,43 @@ input,select,textarea{color:var(--text)}
   display:flex;
   flex-direction:column;
   align-items:center;
-  gap:3px;
-  min-width:52px;
-  padding:4px 6px;
-  border-radius:16px;
+  justify-content:center;
+  gap:2px;
+  min-width:0;
+  padding:5px 2px;
+  border-radius:14px;
   color:var(--muted);
-  font-size:10px;
+  font-size:9.5px;
   font-weight:600;
+  letter-spacing:-.1px;
   transition:color .18s var(--ease-out),transform .14s var(--ease-out),background-color .18s var(--ease-out);
 }
-.nav-icon{height:22px;display:grid;place-items:center}
+.nav-item span:last-child{
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:100%;
+}
+.nav-icon{height:20px;display:grid;place-items:center}
+.nav-item .ui-icon{width:17px;height:17px}
 .nav-item.active{
   color:var(--green);
-  background:rgba(126,224,166,.1);
+  background:rgba(126,224,166,.12);
 }
 .expense-nav{
-  padding:0;
-  min-width:48px;
+  padding:0 3px;
+  min-width:44px;
 }
 .expense-nav .nav-icon{
-  width:46px;
-  height:46px;
+  width:42px;
+  height:42px;
   border-radius:50%;
   background:linear-gradient(145deg,#30784e,#215737);
   color:#f2fff6;
   box-shadow:0 6px 18px rgba(37,92,60,.55);
   border:1.5px solid rgba(126,224,166,.5);
 }
+.expense-nav .ui-icon{width:20px;height:20px}
 
 /* High-Contrast Modals & Form Controls */
 .modal-overlay{
@@ -1473,11 +1484,14 @@ button:focus-visible,[tabindex="0"]:focus-visible{outline:2px solid var(--green)
   .quick-action:hover .quick-icon{transform:translateY(-2px);filter:brightness(1.12)}
   .text-button:hover,.update-button:hover{filter:brightness(1.16)}
 }
-@media(max-width:380px){
+@media(max-width:390px){
   .app-container{padding-left:15px;padding-right:15px}
   .balance-card{padding:19px}
   .account-card h3{font-size:15px}
-  .nav-item{min-width:44px}
+  .bottom-nav{width:calc(100% - 10px);padding:6px 5px}
+  .nav-item{font-size:8.5px;padding:4px 1px}
+  .nav-item .ui-icon{width:15px;height:15px}
+  .expense-nav .nav-icon{width:38px;height:38px}
   .modal{padding:18px 15px}
   .account-row-balance{font-size:16px}
   .header h1{font-size:21px}

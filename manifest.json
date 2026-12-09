@@ -1,27 +1,22 @@
 {
-  "id": "./",
-  "name": "PocketLedger \u2014 Personal Finance",
+  "name": "PocketLedger — Personal Finance",
   "short_name": "PocketLedger",
-  "description": "An offline-first personal finance tracker and money manager.",
-  "start_url": "./index.html",
+  "description": "A calm, private offline-first personal finance tracker stored strictly on your device.",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#101612",
-  "theme_color": "#101612",
   "orientation": "portrait",
-  "categories": [
-    "finance",
-    "utilities"
-  ],
+  "background_color": "#0d130f",
+  "theme_color": "#0d130f",
   "icons": [
     {
-      "src": "./icons/icon-192.png",
+      "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
-      "src": "./icons/icon-512.png",
+      "src": "./icon-192.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

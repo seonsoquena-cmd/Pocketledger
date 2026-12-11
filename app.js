@@ -2,7 +2,7 @@
 "use strict";
 
 const DB_NAME = "PocketLedgerDB";
-const DB_VERSION = 2; // Keep v2: preserves all existing user IndexedDB records.
+const DB_VERSION = 2; // Preserves existing IndexedDB records
 const BUDGET_KEY = "pocketledger_monthly_budget_v1";
 const MAX_MONEY = 999999999.99;
 
@@ -12,6 +12,7 @@ let refreshBusy = false;
 let lastKnownTotal = null;
 let lastKnownAccountBalances = new Map();
 let activeReportPeriod = "month";
+let activeHomeFilter = "all";
 let draftChecklistItems = [];
 
 const peso = n => new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(Number(n) || 0);
@@ -64,9 +65,9 @@ function playTick() {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.055);
-        gain.gain.setValueAtTime(0.04, ctx.currentTime);
+        osc.frequency.setValueAtTime(780, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1180, ctx.currentTime + 0.055);
+        gain.gain.setValueAtTime(0.035, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.07);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -78,7 +79,7 @@ function playTick() {
 
 function showCompletion() {
     if (navigator.vibrate) {
-        try { navigator.vibrate([14, 30, 20]); } catch {}
+        try { navigator.vibrate([12, 25, 18]); } catch {}
     }
     playTick();
     const existing = document.querySelector(".completion-pop");
@@ -116,7 +117,7 @@ function triggerMoneyFeedback(delta, accountId = null) {
         card.classList.remove("money-flash-up", "money-flash-down");
         void card.offsetWidth;
         card.classList.add(isUp ? "money-flash-up" : "money-flash-down");
-        setTimeout(() => card.classList.remove("money-flash-up", "money-flash-down"), 1100);
+        setTimeout(() => card.classList.remove("money-flash-up", "money-flash-down"), 1200);
     }
     if (host) {
         host.innerHTML = "";
@@ -132,7 +133,7 @@ function triggerMoneyFeedback(delta, accountId = null) {
                 accCard.classList.remove("money-flash-up", "money-flash-down");
                 void accCard.offsetWidth;
                 accCard.classList.add(isUp ? "money-flash-up" : "money-flash-down");
-                setTimeout(() => accCard.classList.remove("money-flash-up", "money-flash-down"), 1100);
+                setTimeout(() => accCard.classList.remove("money-flash-up", "money-flash-down"), 1200);
             }
         });
     }
@@ -284,7 +285,7 @@ function renderAll() {
 }
 function accountById(id) { return accounts.find(a => a.id === id); }
 function colorFor(color) {
-    return color === "blue" ? "#5ca9ff" : color === "yellow" ? "#ecc670" : color === "purple" ? "#be9eff" : "#7ee0a6";
+    return color === "blue" ? "#175cd3" : color === "yellow" ? "#d97706" : color === "purple" ? "#7c3aed" : "#0d9457";
 }
 function makeAccountDot(color) {
     const dot = document.createElement("span");
@@ -293,7 +294,7 @@ function makeAccountDot(color) {
     return dot;
 }
 
-/* ROLLING NUMBER COUNTER */
+/* CLIPPED SINGLE-LINE ROLLING NUMBER COUNTER (0.85s) */
 function animateMoney(element, target) {
     if (!element) return;
     const end = roundMoney(target);
@@ -350,8 +351,13 @@ function currentMonthTransactions(type) {
 }
 
 function renderDashboard() {
-    const total = accounts.reduce((sum, a) => sum + Number(a.balance || 0), 0);
+    const total = roundMoney(accounts.reduce((sum, a) => sum + Number(a.balance || 0), 0));
     animateMoney(byId("total-balance"), total);
+
+    const outstandingOwed = debts.filter(d => d.direction === "owe").reduce((s, d) => s + debtOutstanding(d), 0);
+    const spendable = Math.max(0, roundMoney(total - outstandingOwed));
+    if (byId("spendable-balance")) byId("spendable-balance").textContent = peso(spendable);
+
     const host = byId("home-accounts");
     host.innerHTML = "";
     accounts.forEach((a, index) => {
@@ -424,14 +430,34 @@ function renderDashboard() {
         host.append(card);
     });
 
-    const spent = currentMonthTransactions("expense").reduce((sum, t) => sum + Number(t.amount), 0);
-    const incoming = currentMonthTransactions("income").reduce((sum, t) => sum + Number(t.amount), 0);
+    const monthExpenses = currentMonthTransactions("expense");
+    const monthIncomes = currentMonthTransactions("income");
+    const spent = monthExpenses.reduce((sum, t) => sum + Number(t.amount), 0);
+    const incoming = monthIncomes.reduce((sum, t) => sum + Number(t.amount), 0);
     animateMoney(byId("monthly-spending"), spent);
     animateMoney(byId("monthly-income"), incoming);
+
+    if (byId("income-trend-label")) {
+        byId("income-trend-label").textContent = `${monthIncomes.length} inflow${monthIncomes.length === 1 ? "" : "s"}`;
+    }
+    if (byId("spending-trend-label")) {
+        const ratio = incoming > 0 ? Math.round((spent / incoming) * 100) : 0;
+        byId("spending-trend-label").textContent = incoming > 0 ? `${ratio}% of income` : `${monthExpenses.length} outflow${monthExpenses.length === 1 ? "" : "s"}`;
+    }
+
     renderRecent();
     renderDashboardPinnedNotes();
     renderDashboardReminders();
 }
+
+document.querySelectorAll("[data-home-filter]").forEach(btn => {
+    btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-home-filter]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeHomeFilter = btn.dataset.homeFilter;
+        renderRecent();
+    });
+});
 
 function renderDashboardPinnedNotes() {
     const host = byId("dashboard-pinned-notes");
@@ -934,7 +960,7 @@ byId("transaction-form").addEventListener("submit", async e => {
     finally { setButtonLoading(button, false); }
 });
 
-/* HISTORY & EXPANDABLE TRANSACTION CARDS */
+/* DESIGN A TRANSACTION ROWS WITH LEADING BADGE & CHEVRON */
 function sortTransactions(list) { return [...list].sort((a, b) => new Date(b.date) - new Date(a.date)); }
 function transactionRow(t, index = 0) {
     const row = document.createElement("div");
@@ -944,40 +970,63 @@ function transactionRow(t, index = 0) {
 
     const main = document.createElement("div");
     main.className = "transaction-main";
+
+    const leading = document.createElement("div");
+    leading.className = "tx-leading";
+
+    const badge = document.createElement("div");
+    badge.className = `tx-icon-badge ${t.type === "income" ? "income" : t.type === "transfer" ? "transfer" : "expense"}`;
+    if (t.type === "income") {
+        badge.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="m18 13-6 6-6-6"/></svg>';
+    } else if (t.type === "transfer") {
+        badge.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10h14l-4-4"/><path d="M17 14H3l4 4"/></svg>';
+    } else {
+        badge.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 10v4"/><path d="m9.5 12.5 2.5 2.5 2.5-2.5"/></svg>';
+    }
+
     const info = document.createElement("div");
     info.className = "transaction-info";
     const title = document.createElement("span");
     title.className = "transaction-title";
     const details = document.createElement("span");
     details.className = "transaction-details";
+
+    const trailing = document.createElement("div");
+    trailing.className = "tx-trailing";
     const amount = document.createElement("span");
     amount.className = "transaction-amount";
 
     let signed = "";
     if (t.type === "expense") {
         title.textContent = t.description || "Expense";
-        details.textContent = `${t.category || "Uncategorized"} · ${t.accountName || "Deleted account"}`;
+        details.textContent = `${t.category || "Others"} · ${formatDate(t.date, false)}`;
         signed = "−";
         amount.classList.add("amount-negative");
     } else if (t.type === "income") {
         title.textContent = t.description || "Income";
-        details.textContent = `Income · ${t.accountName || "Deleted account"}`;
+        details.textContent = `${t.accountName || "Account"} · ${formatDate(t.date, false)}`;
         signed = "+";
         amount.classList.add("amount-positive");
     } else if (t.type === "transfer") {
         title.textContent = t.description || "Account transfer";
-        details.textContent = `${t.fromAccountName || "Deleted account"} → ${t.toAccountName || "Deleted account"}`;
+        details.textContent = `${t.fromAccountName || "Account"} → ${t.toAccountName || "Account"}`;
         signed = "↔ ";
         amount.classList.add("amount-transfer");
     } else {
         title.textContent = t.note || "Balance adjustment";
-        details.textContent = `${t.accountName || "Deleted account"} · Balance adjustment`;
+        details.textContent = `${t.accountName || "Account"} · ${formatDate(t.date, false)}`;
         signed = Number(t.amount) > 0 ? "+" : "";
         amount.classList.add(Number(t.amount) >= 0 ? "amount-positive" : "amount-negative");
     }
     amount.textContent = signed + peso(t.amount);
     info.append(title, details);
-    main.append(info, amount);
+    leading.append(badge, info);
+
+    const chev = document.createElement("span");
+    chev.innerHTML = '<svg class="ui-icon chevron-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
+    trailing.append(amount, chev);
+
+    main.append(leading, trailing);
     row.append(main);
 
     const extra = document.createElement("div");
@@ -986,7 +1035,8 @@ function transactionRow(t, index = 0) {
     extraInner.className = "transaction-extra-inner";
 
     const stamp = document.createElement("span");
-    stamp.textContent = formatDate(t.date) + (typeof t.balanceAfter === "number" ? ` · Bal: ${peso(t.balanceAfter)}` : "");
+    const accInfo = t.type === "transfer" ? "" : `${t.accountName || ""} · `;
+    stamp.textContent = accInfo + formatDate(t.date) + (typeof t.balanceAfter === "number" ? ` · Bal: ${peso(t.balanceAfter)}` : "");
 
     const del = document.createElement("button");
     del.type = "button";
@@ -1009,9 +1059,13 @@ function transactionRow(t, index = 0) {
 function renderRecent() {
     const host = byId("recent-transactions");
     host.innerHTML = "";
-    const list = sortTransactions(allTransactions).slice(0, 5);
+    const filtered = sortTransactions(allTransactions).filter(t => {
+        if (activeHomeFilter === "all") return true;
+        return t.type === activeHomeFilter;
+    });
+    const list = filtered.slice(0, 5);
     if (!list.length) {
-        host.innerHTML = '<div class="empty-state"><p>No transactions yet</p></div>';
+        host.innerHTML = '<div class="empty-state"><p>No matching activity yet</p></div>';
         return;
     }
     list.forEach((t, idx) => host.append(transactionRow(t, idx)));
@@ -1548,7 +1602,6 @@ function renderReports() {
     const net = roundMoney(earned - spent);
     const savingsRate = earned > 0 ? Math.max(-999, Math.round((net / earned) * 100)) : 0;
 
-    // Budget Target Progress
     const monthSpent = roundMoney(currentMonthTransactions("expense").reduce((s, t) => s + Number(t.amount), 0));
     const budget = getMonthlyBudget();
     const budgetSpentEl = byId("budget-spent-label");
@@ -1576,7 +1629,6 @@ function renderReports() {
         if (budgetStatus) budgetStatus.textContent = "Tap 'Set Target' to cap monthly expenses and get visual alerts.";
     }
 
-    // Cash Flow Comparison Bars
     const maxCF = Math.max(earned, spent, 1);
     if (byId("report-income-val")) byId("report-income-val").textContent = peso(earned);
     if (byId("report-expense-val")) byId("report-expense-val").textContent = peso(spent);
@@ -1594,7 +1646,6 @@ function renderReports() {
         netEl.className = net >= 0 ? "amount-positive" : "amount-negative";
     }
 
-    // Category Breakdown Chart
     const catHost = byId("category-chart-list");
     if (catHost) {
         catHost.innerHTML = "";
@@ -1674,7 +1725,7 @@ byId("export-csv-btn")?.addEventListener("click", () => {
     notify("CSV spreadsheet downloaded.");
 });
 
-/* CASUAL FINANCIAL ADVISER FRIEND INSIGHTS + DASHBOARD SPOTLIGHT */
+/* SMART INSIGHTS + DASHBOARD SPOTLIGHT */
 function renderInsights() {
     const host = byId("insights-list");
     const now = new Date();
@@ -1699,7 +1750,7 @@ function renderInsights() {
     if (!allTransactions.length) {
         tips.push([
             "Start logging daily cash flow",
-            `You have ${peso(totalBalance)} across ${accounts.length} account(s). Log even small snacks or rides for a week—once your real flow appears, your top spending patterns show up here automatically.`
+            `You have ${peso(totalBalance)} across ${accounts.length} account(s). Log even small snacks or rides—once your real flow appears, your top spending patterns show up here.`
         ]);
     } else {
         if (earned > 0) {
@@ -1708,23 +1759,23 @@ function renderInsights() {
             if (rate >= 25) {
                 tips.push([
                     `Strong month — keeping ${rate}% of income`,
-                    `You brought in ${peso(earned)} and spent ${peso(spent)} this month, leaving ${peso(net)} ahead. Consider moving part of that surplus into a dedicated Savings account.`
+                    `You brought in ${peso(earned)} and spent ${peso(spent)} this month, leaving ${peso(net)} ahead.`
                 ]);
             } else if (rate >= 0) {
                 tips.push([
                     `Staying positive (${rate}% savings margin)`,
-                    `You earned ${peso(earned)} and spent ${peso(spent)} this month—leaving ${peso(net)} in breathing room. Setting a monthly budget target in Reports helps protect your buffer.`
+                    `You earned ${peso(earned)} and spent ${peso(spent)} this month—leaving ${peso(net)} in breathing room.`
                 ]);
             } else {
                 tips.push([
                     `Spending exceeds income by ${peso(Math.abs(net))}`,
-                    `You logged ${peso(spent)} in expenses against ${peso(earned)} in income this month. Pause non-essential buys for a few days or log any missed payday entries.`
+                    `You logged ${peso(spent)} in expenses against ${peso(earned)} in income this month.`
                 ]);
             }
         } else if (spent > 0) {
             tips.push([
                 "Log incoming allowance or salary",
-                `You've tracked ${peso(spent)} in expenses this month, but ₱0.00 in income. Logging incoming cash unlocks your savings rate and cash-flow chart.`
+                `You've tracked ${peso(spent)} in expenses this month, but ₱0.00 in income.`
             ]);
         }
 
@@ -1743,14 +1794,14 @@ function renderInsights() {
             "Safe-to-spend check",
             safeSpend >= 0
                 ? `Your accounts hold ${peso(totalBalance)}, and you owe ${peso(outstandingOwed)}. Your true debt-free spendable cash is ${peso(safeSpend)}.`
-                : `You owe ${peso(outstandingOwed)}, which exceeds your ${peso(totalBalance)} total balance. Prioritize smaller repayments first as income arrives.`
+                : `You owe ${peso(outstandingOwed)}, which exceeds your ${peso(totalBalance)} total balance. Prioritize smaller repayments first.`
         ]);
     }
 
     if (owedToYou > 0) {
         tips.push([
             `${peso(owedToYou)} owed to you`,
-            `Treat incoming IOU collections as bonus cash until they actually land in your wallet or bank—avoid budgeting bills around uncollected loans.`
+            `Treat incoming IOU collections as bonus cash until they actually land in your wallet or bank.`
         ]);
     }
 
@@ -1760,12 +1811,11 @@ function renderInsights() {
         if (concentration >= 80) {
             tips.push([
                 `${concentration}% of funds sit in ${highest.name}`,
-                `Keeping ${peso(highest.balance)} mostly in one wallet makes impulse spending easier. Parking reserves in a separate account creates healthy spending friction.`
+                `Keeping ${peso(highest.balance)} mostly in one wallet makes impulse spending easier. Parking reserves in a separate account creates healthy friction.`
             ]);
         }
     }
 
-    // Populate Dashboard Spotlight with the #1 priority insight
     if (tips.length && byId("spotlight-title") && byId("spotlight-body")) {
         byId("spotlight-title").textContent = tips[0][0];
         byId("spotlight-body").textContent = tips[0][1];
@@ -1943,24 +1993,15 @@ document.querySelectorAll(".nav-item[data-page], [data-page]").forEach(button =>
 if (byId("open-settings")) byId("open-settings").onclick = () => showPage("settings");
 if (byId("quick-debt")) byId("quick-debt").onclick = () => showPage("debts");
 
-/* TACTILE 0.97 PRESS FEEDBACK */
+/* TACTILE PRESS FEEDBACK */
 document.addEventListener("pointerdown", e => {
-    const target = e.target.closest("button, .expandable-card, .transaction-row");
+    const target = e.target.closest("button, .expandable-card, .transaction-row, .summary-card, .spotlight-card");
     if (target && !target.disabled) target.classList.add("is-pressed");
 });
 ["pointerup", "pointercancel", "pointerleave"].forEach(type => {
     document.addEventListener(type, () => {
         document.querySelectorAll(".is-pressed").forEach(el => el.classList.remove("is-pressed"));
     });
-});
-
-/* TYPING VISUAL FEEDBACK ON INPUTS */
-document.addEventListener("input", e => {
-    const shell = e.target.closest?.(".input-shell");
-    if (!shell) return;
-    shell.classList.add("is-typing");
-    clearTimeout(shell._typingTimer);
-    shell._typingTimer = setTimeout(() => shell.classList.remove("is-typing"), 360);
 });
 
 /* ELASTIC RUBBER-BAND PULL TO REFRESH */
